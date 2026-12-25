@@ -63,5 +63,97 @@ class DatabaseSeeder extends Seeder
         );
 
         // TODO 8: Tambahkan minimal 2 mata kuliah lagi dengan semester berbeda, 1 mahasiswa tambahan, 2 tugas, dan contoh data submission
+        $mahasiswa2 = User::updateOrCreate(
+            ['email' => 'siti@celoe.test'],
+            [
+                'name' => 'Siti Nurhaliza',
+                'password' => Hash::make('mahasiswa123'),
+                'role' => 'mahasiswa',
+                'nomor_induk' => '1301210002',
+            ]
+        );
+
+        $course2 = MataKuliah::updateOrCreate(
+            ['kode_mk' => 'IF204'],
+            [
+                'nama_mk' => 'Basis Data Relasional',
+                'deskripsi' => 'Perancangan basis data, normalisasi, ERD, dan optimasi query SQL.',
+                'sks' => 3,
+                'semester' => 'Ganjil 2026/2027',
+                'dosen_id' => $dosen->id,
+            ]
+        );
+
+        $course3 = MataKuliah::updateOrCreate(
+            ['kode_mk' => 'IF402'],
+            [
+                'nama_mk' => 'Arsitektur Layanan Awan',
+                'deskripsi' => 'Konsep cloud computing, container, dan deployment aplikasi.',
+                'sks' => 2,
+                'semester' => 'Genap 2026/2027',
+                'dosen_id' => $dosen->id,
+            ]
+        );
+
+        $course1->students()->syncWithoutDetaching([
+            $mahasiswa1->id => ['status' => 'approved'],
+            $mahasiswa2->id => ['status' => 'approved'],
+        ]);
+
+        $course2->students()->syncWithoutDetaching([
+            $mahasiswa1->id => ['status' => 'approved'],
+        ]);
+
+        $course3->students()->syncWithoutDetaching([
+            $mahasiswa2->id => ['status' => 'approved'],
+        ]);
+
+        $assignment1 = Assignment::updateOrCreate(
+            [
+                'course_id' => $course1->id,
+                'judul' => 'Tugas 1: Implementasi Middleware & Eloquent ORM',
+            ],
+            [
+                'deskripsi' => 'Jelaskan cara kerja middleware dan relasi Eloquent pada CeLOE LMS.',
+                'deadline' => now()->addDays(7),
+            ]
+        );
+
+        Assignment::updateOrCreate(
+            [
+                'course_id' => $course1->id,
+                'judul' => 'Tugas 2: Filter, Sorting, dan Export CSV',
+            ],
+            [
+                'deskripsi' => 'Buat filter semester, sorting mata kuliah, dan export nilai CSV.',
+                'deadline' => now()->addDays(14),
+            ]
+        );
+
+        Submission::updateOrCreate(
+            [
+                'assignment_id' => $assignment1->id,
+                'user_id' => $mahasiswa1->id,
+            ],
+            [
+                'jawaban' => 'Middleware menyaring request sebelum diteruskan ke controller.',
+                'submitted_at' => now()->subHours(5),
+                'nilai' => 88,
+                'catatan_dosen' => 'Penjelasan terstruktur dan tepat sasaran.',
+            ]
+        );
+
+        Submission::updateOrCreate(
+            [
+                'assignment_id' => $assignment1->id,
+                'user_id' => $mahasiswa2->id,
+            ],
+            [
+                'jawaban' => 'Relasi Eloquent menghubungkan model menggunakan hasMany dan belongsTo.',
+                'submitted_at' => now()->subHours(2),
+                'nilai' => null,
+                'catatan_dosen' => null,
+            ]
+        );
     }
 }

@@ -26,52 +26,129 @@ Route::middleware('guest')->group(function () {
 });
 
 // TODO 3: Bungkus route terproteksi dengan middleware 'auth', pisahkan route khusus 'role:dosen' dan 'role:mahasiswa', serta aktifkan route penilaian & export CSV
+Route::middleware(['auth'])->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])
+        ->name('logout');
 
-// Logout
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/dashboard', [DashboardController::class, 'index'])
+        ->name('dashboard');
 
-// Dashboard
-Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/profile', [ProfileController::class, 'edit'])
+        ->name('profile.edit');
 
-// Profil Pengguna (Edit & Update)
-Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile', [ProfileController::class, 'update'])
+        ->name('profile.update');
 
-// Mata Kuliah (Katalog & Detail Kelas untuk Dosen & Mahasiswa)
-Route::get('/courses', [MataKuliahController::class, 'index'])->name('courses.index');
-Route::get('/courses/{course}', [MataKuliahController::class, 'show'])->whereNumber('course')->name('courses.show');
+    Route::get('/courses', [MataKuliahController::class, 'index'])
+        ->name('courses.index');
 
-// Manajemen Mata Kuliah (Khusus Dosen)
-Route::get('/courses/create', [MataKuliahController::class, 'create'])->name('courses.create');
-Route::post('/courses', [MataKuliahController::class, 'store'])->name('courses.store');
-Route::get('/courses/{course}/edit', [MataKuliahController::class, 'edit'])->whereNumber('course')->name('courses.edit');
-Route::put('/courses/{course}', [MataKuliahController::class, 'update'])->whereNumber('course')->name('courses.update');
-Route::delete('/courses/{course}', [MataKuliahController::class, 'destroy'])->whereNumber('course')->name('courses.destroy');
+    Route::get('/courses/{course}', [MataKuliahController::class, 'show'])
+        ->whereNumber('course')
+        ->name('courses.show');
 
-// Persetujuan & Manajemen Mahasiswa di Kelas (Khusus Dosen)
-Route::patch('/courses/{course}/enrollments/{user}/approve', [MataKuliahController::class, 'approveStudent'])->whereNumber('course')->whereNumber('user')->name('courses.enrollments.approve');
-Route::patch('/courses/{course}/enrollments/{user}/reject', [MataKuliahController::class, 'rejectStudent'])->whereNumber('course')->whereNumber('user')->name('courses.enrollments.reject');
-Route::delete('/courses/{course}/unenroll/{user}', [MataKuliahController::class, 'unenrollStudent'])->whereNumber('course')->whereNumber('user')->name('courses.unenroll');
+    Route::middleware(['role:dosen'])->group(function () {
+        Route::get('/courses/create', [MataKuliahController::class, 'create'])
+            ->name('courses.create');
 
-// Materi Perkuliahan / Materials (Khusus Dosen)
-Route::get('/courses/{course}/materials/create', [MaterialController::class, 'create'])->whereNumber('course')->name('materials.create');
-Route::post('/courses/{course}/materials', [MaterialController::class, 'store'])->whereNumber('course')->name('materials.store');
-Route::get('/materials/{material}/edit', [MaterialController::class, 'edit'])->whereNumber('material')->name('materials.edit');
-Route::put('/materials/{material}', [MaterialController::class, 'update'])->whereNumber('material')->name('materials.update');
-Route::delete('/materials/{material}', [MaterialController::class, 'destroy'])->whereNumber('material')->name('materials.destroy');
+        Route::post('/courses', [MataKuliahController::class, 'store'])
+            ->name('courses.store');
 
-// Tugas & Evaluasi / Assignments (Khusus Dosen)
-Route::get('/courses/{course}/assignments/create', [AssignmentController::class, 'create'])->whereNumber('course')->name('assignments.create');
-Route::post('/courses/{course}/assignments', [AssignmentController::class, 'store'])->whereNumber('course')->name('assignments.store');
-Route::get('/assignments/{assignment}/edit', [AssignmentController::class, 'edit'])->whereNumber('assignment')->name('assignments.edit');
-Route::put('/assignments/{assignment}', [AssignmentController::class, 'update'])->whereNumber('assignment')->name('assignments.update');
-Route::delete('/assignments/{assignment}', [AssignmentController::class, 'destroy'])->whereNumber('assignment')->name('assignments.destroy');
-Route::get('/assignments/{assignment}/submissions', [AssignmentController::class, 'submissions'])->whereNumber('assignment')->name('assignments.submissions');
+        Route::get('/courses/{course}/edit', [MataKuliahController::class, 'edit'])
+            ->whereNumber('course')
+            ->name('courses.edit');
 
-// Penilaian Tugas & Export CSV (Khusus Dosen - Aktifkan di TODO 3)
-// Route::patch('/submissions/{submission}/grade', [SubmissionController::class, 'grade'])->whereNumber('submission')->name('submissions.grade');
-// Route::get('/assignments/{assignment}/export-csv', [SubmissionController::class, 'exportCsv'])->whereNumber('assignment')->name('assignments.export-csv');
+        Route::put('/courses/{course}', [MataKuliahController::class, 'update'])
+            ->whereNumber('course')
+            ->name('courses.update');
 
-// Pengajuan Pendaftaran Kelas & Pengumpulan Tugas (Khusus Mahasiswa)
-Route::post('/courses/{course}/enroll-request', [MataKuliahController::class, 'enrollRequest'])->whereNumber('course')->name('courses.enroll-request');
-Route::post('/assignments/{assignment}/submit', [SubmissionController::class, 'store'])->whereNumber('assignment')->name('submissions.store');
+        Route::delete('/courses/{course}', [MataKuliahController::class, 'destroy'])
+            ->whereNumber('course')
+            ->name('courses.destroy');
+
+        Route::patch(
+            '/courses/{course}/enrollments/{user}/approve',
+            [MataKuliahController::class, 'approveStudent']
+        )->name('courses.enrollments.approve');
+
+        Route::patch(
+            '/courses/{course}/enrollments/{user}/reject',
+            [MataKuliahController::class, 'rejectStudent']
+        )->name('courses.enrollments.reject');
+
+        Route::delete(
+            '/courses/{course}/unenroll/{user}',
+            [MataKuliahController::class, 'unenrollStudent']
+        )->name('courses.unenroll');
+
+        Route::get(
+            '/courses/{course}/materials/create',
+            [MaterialController::class, 'create']
+        )->name('materials.create');
+
+        Route::post(
+            '/courses/{course}/materials',
+            [MaterialController::class, 'store']
+        )->name('materials.store');
+
+        Route::get('/materials/{material}/edit', [MaterialController::class, 'edit'])
+            ->name('materials.edit');
+
+        Route::put('/materials/{material}', [MaterialController::class, 'update'])
+            ->name('materials.update');
+
+        Route::delete('/materials/{material}', [MaterialController::class, 'destroy'])
+            ->name('materials.destroy');
+
+        Route::get(
+            '/courses/{course}/assignments/create',
+            [AssignmentController::class, 'create']
+        )->name('assignments.create');
+
+        Route::post(
+            '/courses/{course}/assignments',
+            [AssignmentController::class, 'store']
+        )->name('assignments.store');
+
+        Route::get(
+            '/assignments/{assignment}/edit',
+            [AssignmentController::class, 'edit']
+        )->name('assignments.edit');
+
+        Route::put(
+            '/assignments/{assignment}',
+            [AssignmentController::class, 'update']
+        )->name('assignments.update');
+
+        Route::delete(
+            '/assignments/{assignment}',
+            [AssignmentController::class, 'destroy']
+        )->name('assignments.destroy');
+
+        Route::get(
+            '/assignments/{assignment}/submissions',
+            [AssignmentController::class, 'submissions']
+        )->name('assignments.submissions');
+
+        Route::patch(
+            '/submissions/{submission}/grade',
+            [SubmissionController::class, 'grade']
+        )->name('submissions.grade');
+
+        Route::get(
+            '/assignments/{assignment}/export-csv',
+            [SubmissionController::class, 'exportCsv']
+        )->name('assignments.export-csv');
+    });
+
+    Route::middleware(['role:mahasiswa'])->group(function () {
+        Route::post(
+            '/courses/{course}/enroll-request',
+            [MataKuliahController::class, 'enrollRequest']
+        )->name('courses.enroll-request');
+
+        Route::post(
+            '/assignments/{assignment}/submit',
+            [SubmissionController::class, 'store']
+        )->name('submissions.store');
+    });
+});

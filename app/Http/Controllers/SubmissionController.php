@@ -60,6 +60,29 @@ class SubmissionController extends Controller
         // 1. Pastikan $submission->assignment->course->dosen_id === Auth::id(), jika tidak abort(403).
         // 2. Validasi input 'nilai' (required|integer|min:0|max:100) dan 'catatan_dosen' (nullable|string|max:1000).
         // 3. Simpan perubahan menggunakan $submission->update(...) dan redirect back() dengan pesan sukses.
+        $submission->loadMissing('assignment.course');
+
+        if ($submission->assignment->course->dosen_id !== Auth::id()) {
+            abort(403, 'Anda bukan dosen pengampu mata kuliah ini.');
+        }
+
+        $validated = $request->validate([
+            'nilai' => ['required', 'integer', 'min:0', 'max:100'],
+            'catatan_dosen' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'nilai.required' => 'Nilai wajib diisi.',
+            'nilai.integer' => 'Nilai harus berupa angka.',
+            'nilai.min' => 'Nilai minimal adalah 0.',
+            'nilai.max' => 'Nilai maksimal adalah 100.',
+            'catatan_dosen.max' => 'Catatan maksimal 1.000 karakter.',
+        ]);
+
+        $submission->update($validated);
+
+        return back()->with(
+            'success',
+            'Nilai dan catatan dosen berhasil disimpan.'
+        );
 
         abort(501, 'Fitur belum diimplementasikan');
     }
@@ -70,7 +93,59 @@ class SubmissionController extends Controller
         // 1. Pastikan $assignment->course->dosen_id === Auth::id(), jika tidak abort(403).
         // 2. Muat relasi course.approvedStudents dan submissions dari $assignment.
         // 3. Kembalikan response()->streamDownload(...) yang menulis header & baris CSV menggunakan fopen('php://output', 'w') dan fputcsv().
+        $assignment->load([
+            'course.approvedStudents',
+            'submissions.user',
+        ]);
 
-        abort(501, 'Fitur belum diimplementasikan');
+        if ($assignment->course->dosen_id !== Auth::id()) {
+            abort(403, 'Anda bukan dosen pengampu mata kuliah ini.');
+        }
+
+        $students = $assignment->course->approvedStudents;
+        $submissions = $assignment->submissions->keyBy('user_id');
+
+        $filename = "rekap-nilai-{$assignment->course->kode_mk}-{$assignment->id}.csv";
+
+        return response()->streamDownload(
+            function () use ($students, $submissions) {
+                $output = fopen('php://output', 'w');
+
+                // UTF-8 BOM agar karakter terbaca baik oleh Excel.
+                fwrite($output, "\xEF\xBB\xBF");
+
+                fputcsv($output, [
+                    'No',
+                    'NIM',
+                    'Nama Mahasiswa',
+                    'Email',
+                    'Status Pengumpulan',
+                    'Nilai',
+                    'Status Nilai',
+                    'Catatan Dosen',
+                ]);
+
+                foreach ($students as $index => $student) {
+                    $submission = $submissions->get($student->id);
+
+                    fputcsv($output, [
+                        $index + 1,
+                        $student->nomor_induk,
+                        $student->name,
+                        $student->email,
+                        $submission ? 'Sudah Mengumpulkan' : 'Belum Mengumpulkan',
+                        $submission?->nilai ?? '',
+                        $submission
+                            ? $submission->status_nilai
+                            : 'Belum Mengumpulkan',
+                        $submission?->catatan_dosen ?? '',
+                    ]);
+                }
+
+                fclose($output);
+            },
+            $filename,
+            ['Content-Type' => 'text/csv; charset=UTF-8']
+        );
     }
 }

@@ -74,7 +74,7 @@ php artisan key:generate
    ```env
    DB_CONNECTION=mysql
    DB_HOST=127.0.0.1
-   DB_PORT=3306
+   DB_PORT=3307
    DB_DATABASE=jurnalmodul4
    DB_USERNAME=root
    DB_PASSWORD=
